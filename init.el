@@ -161,6 +161,8 @@
   :hook (after-init . doom-modeline-mode)
   :config
   (setq doom-modeline-major-mode-icon nil
+        doom-modeline-irc nil
+        doom-modeline-check-simple-format t
         doom-modeline-lsp t
         doom-modeline-vcs-max-length 30))
 
@@ -196,9 +198,6 @@
 ;; see https://www.gnu.org/software/emacs/manual/html_node/elisp/Creating-Frames.html
 (add-hook 'after-make-frame-functions '--set-emoji-font)
 
-;; Unclutter modeline
-(use-package delight)
-
 (use-package autorevert
   :ensure nil
   :delight auto-revert-mode)
@@ -218,22 +217,6 @@
   (setq eldoc-box-max-pixel-width 600
         eldoc-box-max-pixel-height 250
         eldoc-box-only-multi-line t))
-
-(use-package smartparens
-  :delight
-  :init
-  ;; Load the definition before Smartparens installs its legacy advice.
-  (require 'hippie-exp)
-  :config
-  (smartparens-global-mode t)
-  ;; Show matching parentheses
-  (show-smartparens-global-mode t)
-  ;; Remove matching parentheses delay
-  (setq sp-show-pair-delay 0)
-  ;; Load default smartparens configuration
-  (require 'smartparens-config)
-  ;; Fix single quote behavior in minibuffer
-  (sp-with-modes '(minibuffer-inactive-mode minibuffer-mode) (sp-local-pair "'" nil :actions nil)))
 
 (use-package evil
   :init (setq evil-want-keybinding nil))
