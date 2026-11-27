@@ -156,4 +156,13 @@
             (should (equal rspec-docker-cwd "/app/"))))
       (delete-directory directory t))))
 
+(require 'comp)
+
+(ert-deftest meqif-test/early-init-disables-runtime-native-compilation ()
+  (let ((native-comp-jit-compilation t)
+        (gc-cons-threshold gc-cons-threshold)
+        (default-frame-alist (copy-tree default-frame-alist)))
+    (load (expand-file-name "early-init.el" meqif-test/root) nil t)
+    (should-not native-comp-jit-compilation)))
+
 ;;; config-tests.el ends here
