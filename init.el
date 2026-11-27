@@ -212,6 +212,14 @@
   :config
   (with-eval-after-load 'evil (evil-set-initial-state 'eldoc-mode 'emacs)))
 
+(use-package eldoc-box
+  :after eldoc
+  :hook (eldoc-mode . eldoc-box-hover-mode)
+  :config
+  (setq eldoc-box-max-pixel-width 600
+        eldoc-box-max-pixel-height 250
+        eldoc-box-only-multi-line t))
+
 (use-package smartparens
   :delight
   :init
