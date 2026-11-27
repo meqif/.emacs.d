@@ -359,7 +359,8 @@
 
 (use-package prescient
   :config
-  (setopt prescient-persist-mode +1))
+   (setopt prescient-persist-mode +1)
+   (setopt completion-preview-sort-function #'prescient-completion-sort))
 
 (use-package consult
   :demand
