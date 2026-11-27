@@ -631,6 +631,29 @@
   :ensure (markdown-ts-appear :type git :host github :repo "Thysrael/markdown-ts-appear")
   :hook (markdown-ts-mode . markdown-ts-appear-mode))
 
+;; ETAF Emacs Text Application Framework
+(use-package ecss
+  :ensure (:host github :repo "emacs-taf/ecss")
+  :defer t)
+
+(use-package ebox
+  :ensure (:host github :repo "emacs-taf/ebox")
+  :defer t)
+
+(use-package etaf
+  :ensure (:host github :repo "emacs-taf/etaf")
+  :defer t)
+
+(use-package etaf-ui
+  :ensure (:host github :repo "emacs-taf/etaf-ui")
+  :defer t)
+
+(use-package etaf-md
+  :ensure (:host github :repo "emacs-taf/etaf-md")
+  :commands (etaf-md-open
+             etaf-md-preview
+             etaf-md-doctor))
+
 (use-package js2-mode
   :mode "\\.js\\'"
   :config
