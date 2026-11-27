@@ -990,13 +990,16 @@ unnecessary."
     (-when-let* ((project-root (-some-> (project-current) (project-root)))
                  (dockerfile (concat project-root "Dockerfile"))
                  (_ (f-exists? dockerfile))
-                 (command (concat "sed -En 's/ENV APP_HOME (.*)/\\1/p' " dockerfile))
-                 (cwd (s-trim-right (shell-command-to-string command))))
-      (file-name-as-directory cwd)))
+                 (output (car (process-lines "sed" "-En"
+                                             "s/^ENV[[:space:]]+APP_HOME[[:space:]=]+(.*)/\\1/p"
+                                             dockerfile)))
+                 (cwd (s-trim output)))
+      (unless (s-blank? cwd)
+        (file-name-as-directory cwd))))
 
   (defun maybe-set-docker-cwd ()
     (-when-let (cwd (guess-docker-cwd))
-      (setq rspec-docker-cwd cwd)))
+      (setq-local rspec-docker-cwd cwd)))
 
   (add-hook 'ruby-base-mode-hook #'maybe-set-docker-cwd))
 

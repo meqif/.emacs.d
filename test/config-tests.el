@@ -9,7 +9,7 @@
 (defconst meqif-test/root
   (file-name-directory (directory-file-name (file-name-directory load-file-name))))
 
-(dolist (package '(dash s f go-mode))
+(dolist (package '(dash s f go-mode rspec-mode))
   (add-to-list 'load-path
                (expand-file-name (format "elpaca/builds/%s" package) meqif-test/root))
   (require package))
@@ -125,5 +125,35 @@
       (with-temp-buffer
         (run-hooks 'before-save-hook))
       (should (= calls 2)))))
+
+(ert-deftest meqif-test/rspec-docker-directory-does-not-leak-between-projects ()
+  (dolist (form (meqif-test/package-config 'ruby-mode))
+    (when (and (eq (car-safe form) 'defun)
+               (memq (cadr form) '(guess-docker-cwd maybe-set-docker-cwd)))
+      (eval form)))
+  (let ((directory (make-temp-file "emacs-rspec project ' ;" t))
+        (rspec-docker-cwd "/app/"))
+    (unwind-protect
+        (dolist (example '(("a" "ENV APP_HOME /project-a\n" "/project-a/")
+                           ("b" "ENV APP_HOME=/project-b\n" "/project-b/")
+                           ("missing-variable" "FROM ruby\n" nil)
+                           ("empty-variable" "ENV APP_HOME \n" nil)
+                           ("blank-variable" "ENV APP_HOME   \n" nil)
+                           ("missing-file" nil nil)))
+          (let ((root (file-name-as-directory (expand-file-name (car example) directory)))
+                (contents (cadr example))
+                (expected (caddr example)))
+            (make-directory root)
+            (when contents
+              (with-temp-file (expand-file-name "Dockerfile" root) (insert contents)))
+            (with-temp-buffer
+              (cl-letf (((symbol-function 'project-current) (lambda (&rest _) 'project))
+                        ((symbol-function 'project-root) (lambda (_) root)))
+                (should (equal (guess-docker-cwd) expected))
+                (maybe-set-docker-cwd)
+                (should (equal rspec-docker-cwd (or expected "/app/")))
+                (should (eq (local-variable-p 'rspec-docker-cwd) (not (null expected))))))
+            (should (equal rspec-docker-cwd "/app/"))))
+      (delete-directory directory t))))
 
 ;;; config-tests.el ends here
