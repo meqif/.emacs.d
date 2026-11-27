@@ -1480,6 +1480,10 @@ unnecessary."
   :config
   (setq claude-code-ide-terminal-backend 'eat))
 
+(use-package systemd
+  :defer t
+  :mode ("\\.container\\'" . systemd-mode))
+
 (use-package server
   :ensure nil
   :defer 2
