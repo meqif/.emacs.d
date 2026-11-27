@@ -49,4 +49,26 @@
         (run-hooks 'before-save-hook)
         (should (= calls 1))))))
 
+(require 'gnutls)
+(require 'tls)
+
+(ert-deftest meqif-test/tls-uses-platform-trust-store ()
+  (let* ((trustfiles gnutls-trustfiles)
+         (programs tls-program)
+         (gnutls-trustfiles (copy-tree trustfiles))
+         (tls-program (copy-tree programs))
+         (gnutls-verify-error nil))
+    (cl-letf (((symbol-function 'global-auto-revert-mode) #'ignore)
+              ((symbol-function 'savehist-mode) #'ignore)
+              ((symbol-function 'file-exists-p)
+               (lambda (file)
+                 (when (string-suffix-p "cacert.pem" file)
+                   (ert-fail "Startup must not depend on a private certificate bundle"))
+                 nil)))
+      (with-temp-buffer
+        (load (expand-file-name "lisp/better-defaults.el" meqif-test/root) nil t)))
+    (should (equal gnutls-trustfiles trustfiles))
+    (should (equal tls-program programs))
+    (should gnutls-verify-error)))
+
 ;;; config-tests.el ends here

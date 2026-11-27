@@ -78,15 +78,7 @@
                          ("melpa" . "https://melpa.org/packages/")
                          ("melpa-stable" . "https://stable.melpa.org/packages/")))
 
-(let ((trustfile (expand-file-name "~/.emacs.d/cacert.pem")))
-  (unless (file-exists-p trustfile)
-    (error (concat "No certificate bundle file found! "
-                   "Please download it with "
-                   (format "`curl https://curl.haxx.se/ca/cacert.pem -o %s`" trustfile))))
-  (setq tls-checktrust 'always
-        tls-program (list (format "gnutls-cli --x509cafile %s -p %%p %%h" trustfile))
-        gnutls-verify-error t
-        gnutls-trustfiles (list trustfile)))
+(setq gnutls-verify-error t)
 
 ;; Highlight the error (or item in lists like M-x occur and so on) we just jumped to.
 (setq next-error-message-highlight t)
