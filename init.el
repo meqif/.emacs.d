@@ -1473,7 +1473,24 @@ unnecessary."
   (setq treesit-auto-install 'prompt)
   (global-treesit-auto-mode))
 
-(use-package elixir-ts-mode)
+(use-package elixir-ts-mode
+  :ensure nil
+  :config
+  (defun meqif/elixir-mix-format (&optional filename)
+    "Run `mix format` in the current project. If given a FILENAME, only it will be formatted."
+    (interactive)
+    (let ((default-directory (project-root (project-current t)))
+          (display-buffer-alist '((".*" display-buffer-no-window nil)))
+          (command (if filename (format "mix format %s" filename) "mix format")))
+      (async-shell-command command)))
+
+  (defun meqif/elixir-mix-format-current-file ()
+    (interactive)
+    (meqif/elixir-mix-format
+     (f-relative (buffer-file-name) (project-root (project-current)))))
+
+  (add-hook 'elixir-ts-mode-hook
+            #'(lambda () (add-hook 'before-save-hook #'meqif/elixir-mix-format-current-file nil t))))
 
 (use-package gleam-ts-mode
   :mode "\\.gleam\\'"
