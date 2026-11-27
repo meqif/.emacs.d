@@ -205,7 +205,7 @@
   :delight auto-revert-mode)
 
 (use-package eldoc
-  :ensure (:host github :repo "emacs-mirror/emacs")
+  :ensure nil
   :defer t
   :delight
   :hook (special-mode . visual-line-mode)
