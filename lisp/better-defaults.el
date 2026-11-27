@@ -1,3 +1,5 @@
+;;; better-defaults.el -*- lexical-binding: t -*-
+
 ;; Show keystrokes in progress
 (setq echo-keystrokes 0.1)
 

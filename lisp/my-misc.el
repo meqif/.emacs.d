@@ -1,3 +1,5 @@
+;;; my-misc.el -*- lexical-binding: t -*-
+
 ;; Enable electric indent in all programming modes
 (add-hook 'prog-mode-hook 'electric-indent-mode)
 

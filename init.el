@@ -1,8 +1,11 @@
+;;; init.el -*- lexical-binding: t -*-
+
 (setq user-init-file (or load-file-name buffer-file-name))
 (setq user-emacs-directory (file-name-directory user-init-file))
 
 (setq package-archives nil)
 (setq use-package-enable-imenu-support t
+
       use-package-always-ensure t
       use-package-compute-statistics t)
 
