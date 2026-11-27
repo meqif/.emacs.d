@@ -1,11 +1,10 @@
 ;;; init.el -*- lexical-binding: t -*-
 
-(setq user-init-file (or load-file-name buffer-file-name))
-(setq user-emacs-directory (file-name-directory user-init-file))
+(setopt user-init-file (or load-file-name buffer-file-name))
+(setopt user-emacs-directory (file-name-directory user-init-file))
 
-(setq package-archives nil)
-(setq use-package-enable-imenu-support t
-
+(setopt package-archives nil)
+(setopt use-package-enable-imenu-support t
       use-package-always-ensure t
       use-package-compute-statistics t)
 
@@ -349,7 +348,7 @@
 
 (use-package prescient
   :config
-  (setq prescient-persist-mode +1))
+  (setopt prescient-persist-mode +1))
 
 (use-package consult
   :demand
