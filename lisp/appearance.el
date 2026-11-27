@@ -10,6 +10,11 @@
     (set-face-attribute 'mode-line nil :height height)
     (set-face-attribute 'mode-line-inactive nil :height height)))
 
+(use-package fringe
+  :ensure nil
+  :config
+  (set-fringe-style '(4 . 4)))
+
 ;; Load theme
 (use-package ef-themes)
 
