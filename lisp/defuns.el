@@ -197,9 +197,7 @@ Return the decoded text as multibyte string."
   (interactive)
   (-if-let* ((default-directory (-some-> (project-current) (project-root)))
              (target-filename (f-relative (buffer-file-name) default-directory))
-             (cmd (concat "alt " target-filename))
-             (candidates (split-string (shell-command-to-string cmd) "\n" t))
-             (candidate (car candidates)))
+             (candidate (car (process-lines "alt" target-filename))))
       (find-file candidate)
     (message "No alternative found!")))
 
@@ -207,9 +205,7 @@ Return the decoded text as multibyte string."
   (interactive)
   (-if-let* ((default-directory (-some-> (project-current) (project-root)))
              (target-filename (f-relative (buffer-file-name) default-directory))
-             (cmd (concat "alt " target-filename))
-             (candidates (split-string (shell-command-to-string cmd) "\n" t))
-             (candidate (car candidates)))
+             (candidate (car (process-lines "alt" target-filename))))
       (find-file-other-window candidate)
     (message "No alternative found!")))
 

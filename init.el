@@ -1481,7 +1481,7 @@ unnecessary."
     (interactive)
     (let ((default-directory (project-root (project-current t)))
           (display-buffer-alist '((".*" display-buffer-no-window nil)))
-          (command (if filename (format "mix format %s" filename) "mix format")))
+          (command (if filename (format "mix format %s" (shell-quote-argument filename)) "mix format")))
       (async-shell-command command)))
 
   (defun meqif/elixir-format-buffer ()

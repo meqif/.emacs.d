@@ -9,6 +9,12 @@
 (defconst meqif-test/root
   (file-name-directory (directory-file-name (file-name-directory load-file-name))))
 
+(dolist (package '(dash s f))
+  (add-to-list 'load-path
+               (expand-file-name (format "elpaca/builds/%s" package) meqif-test/root))
+  (require package))
+(load (expand-file-name "lisp/defuns.el" meqif-test/root) nil t)
+
 (defun meqif-test/package-config (package)
   "Read PACKAGE's :config without starting Emacs or installing packages."
   (with-temp-buffer
@@ -70,5 +76,40 @@
     (should (equal gnutls-trustfiles trustfiles))
     (should (equal tls-program programs))
     (should gnutls-verify-error)))
+
+(ert-deftest meqif-test/alternate-file-passes-filename-as-one-argument ()
+  (dolist (command '(meqif/goto-alternate-file meqif/goto-alternate-file-other-window))
+    (with-temp-buffer
+      (setq buffer-file-name "/tmp/project/app/a b;$(touch sentinel).rb")
+      (let (opened)
+        (cl-letf (((symbol-function 'project-current) (lambda (&rest _) 'project))
+                  ((symbol-function 'project-root) (lambda (_) "/tmp/project/"))
+                  ((symbol-function 'process-lines)
+                   (lambda (&rest args)
+                     (should (equal args '("alt" "app/a b;$(touch sentinel).rb")))
+                     '("spec/a b_spec.rb")))
+                  ((symbol-function 'find-file) (lambda (file) (setq opened file)))
+                  ((symbol-function 'find-file-other-window) (lambda (file) (setq opened file))))
+          (funcall command)
+          (should (equal opened "spec/a b_spec.rb")))))))
+
+(ert-deftest meqif-test/mix-format-quotes-filename ()
+  (let ((before-save-hook nil))
+    (mapc #'eval (meqif-test/package-config 'elixir-ts-mode)))
+  (let ((filename "lib/a b'c;$(touch sentinel).ex")
+        command)
+    (cl-letf (((symbol-function 'project-current) (lambda (&rest _) 'project))
+              ((symbol-function 'project-root) (lambda (_) "/tmp/"))
+              ((symbol-function 'async-shell-command) (lambda (cmd) (setq command cmd))))
+      (meqif/elixir-mix-format filename)
+      (with-temp-buffer
+        (should (zerop (call-process "/bin/sh" nil t nil "-c"
+                                     (concat "set -- " command "; printf '%s\\n' \"$#\" \"$1\" \"$2\" \"$3\""))))
+        (should (equal (buffer-string) (format "3\nmix\nformat\n%s\n" filename)))))
+    (cl-letf (((symbol-function 'project-current) (lambda (&rest _) 'project))
+              ((symbol-function 'project-root) (lambda (_) "/tmp/"))
+              ((symbol-function 'async-shell-command) (lambda (cmd) (setq command cmd))))
+      (meqif/elixir-mix-format)
+      (should (equal command "mix format")))))
 
 ;;; config-tests.el ends here
