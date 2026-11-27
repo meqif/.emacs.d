@@ -702,8 +702,6 @@
   :defer t
   :config
   ;; Enable tagedit
-  ;; Auto-close tags and other goodies
-  (tagedit-add-experimental-features)
   (add-hook 'html-mode-hook #'tagedit-mode)
   (add-hook 'mustache-mode #'tagedit-mode))
 
