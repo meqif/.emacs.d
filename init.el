@@ -1484,13 +1484,13 @@ unnecessary."
           (command (if filename (format "mix format %s" filename) "mix format")))
       (async-shell-command command)))
 
-  (defun meqif/elixir-mix-format-current-file ()
+  (defun meqif/elixir-format-buffer ()
+    "Format the current buffer when its Elixir language server is connected."
     (interactive)
-    (meqif/elixir-mix-format
-     (f-relative (buffer-file-name) (project-root (project-current)))))
+    (when (and (derived-mode-p 'elixir-ts-mode) (eglot-managed-p))
+      (eglot-format-buffer)))
 
-  (add-hook 'elixir-ts-mode-hook
-            #'(lambda () (add-hook 'before-save-hook #'meqif/elixir-mix-format-current-file nil t))))
+  (add-hook 'before-save-hook #'meqif/elixir-format-buffer))
 
 (use-package gleam-ts-mode
   :mode "\\.gleam\\'"
