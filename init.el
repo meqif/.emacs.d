@@ -627,6 +627,10 @@
   :config
   (setq markdown-toc-header-toc-title "## Table of contents"))
 
+(use-package markdown-ts-appear
+  :ensure (markdown-ts-appear :type git :host github :repo "Thysrael/markdown-ts-appear")
+  :hook (markdown-ts-mode . markdown-ts-appear-mode))
+
 (use-package js2-mode
   :mode "\\.js\\'"
   :config
