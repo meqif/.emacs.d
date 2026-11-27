@@ -137,7 +137,7 @@
   (setq exec-path-from-shell-arguments '("-l")
         exec-path-from-shell-shell-name (-first
                                          #'file-exists-p
-                                         '("/usr/local/bin/fish" "/usr/bin/fish"))
+                                         '("/opt/homebrew/bin/fish" "/usr/local/bin/fish" "/usr/bin/fish"))
         exec-path-from-shell-check-startup-files nil
         shell-file-name exec-path-from-shell-shell-name)
   (exec-path-from-shell-initialize))
@@ -1512,4 +1512,3 @@ unnecessary."
 (add-hook 'emacs-startup-hook
           (lambda () (setq gc-cons-threshold 16777216
                       gc-cons-percentage 0.1)))
-
