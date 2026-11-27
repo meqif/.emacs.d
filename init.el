@@ -512,13 +512,6 @@
               ("C-c ! n" . flymake-goto-next-error)
               ("C-c ! p" . flymake-goto-prev-error)))
 
-(use-package pos-tip :defer t)
-
-(use-package flymake-diagnostic-at-point
-  :after flymake
-  :config
-  (add-hook 'flymake-mode-hook #'flymake-diagnostic-at-point-mode))
-
 (use-package org
   :defer
   :after hydra
