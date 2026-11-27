@@ -289,6 +289,8 @@
   (general-evil-leader-define-key
     "a" 'meqif/goto-alternate-file
     "A" 'meqif/goto-alternate-file-other-window
+    "f" #'project-find-file
+    "x" #'project-switch-project
     "\\" 'meqif/pop-mark
     ;; (t)ake (t)odo items
     "tt" #'(lambda () (interactive) (find-file "~/todo.org"))
@@ -359,7 +361,7 @@
 
 (use-package prescient
   :config
-   (setopt prescient-persist-mode +1)
+   (setopt prescient-persist-mode t)
    (setopt completion-preview-sort-function #'prescient-completion-sort))
 
 (use-package consult
@@ -1340,11 +1342,8 @@ unnecessary."
   (evil-set-initial-state 'deadgrep-mode 'normal))
 
 (use-package project
+  :ensure nil
   :commands project-root
-  :init
-  (general-evil-leader-define-key
-    "f" #'project-find-file
-    "x" #'project-switch-project)
   :config
   (defun meqif/clean-removed-projects ()
     "Clean removed directories from `project-switch-project'."
