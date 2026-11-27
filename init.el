@@ -1312,6 +1312,14 @@ unnecessary."
                  ;; Disable line highlight
                  global-hl-line-mode nil))))
 
+(use-package ghostel
+  :ensure t
+  :config
+  (setopt ghostel-shell "/opt/homebrew/bin/fish"))
+
+(use-package evil-ghostel)
+(use-package consult-ghostel)
+
 (use-package olivetti
   :defer
   :hook ((org-mode zettelkasten-mode) . olivetti-mode)
