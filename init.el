@@ -214,6 +214,9 @@
 
 (use-package smartparens
   :delight
+  :init
+  ;; Load the definition before Smartparens installs its legacy advice.
+  (require 'hippie-exp)
   :config
   (smartparens-global-mode t)
   ;; Show matching parentheses
