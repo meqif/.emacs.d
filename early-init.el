@@ -11,7 +11,7 @@
 ;; In Emacs 27+, package initialization occurs before `user-init-file' is
 ;; loaded, but after `early-init-file'. Doom handles package initialization, so
 ;; we must prevent Emacs from doing it early!
-(setq package-enable-at-startup nil)
+(setopt package-enable-at-startup nil)
 (fset #'package--ensure-init-file #'ignore)
 
 ;; Prevent the glimpse of un-styled Emacs by disabling these UI elements early.
@@ -32,3 +32,8 @@
 (when (featurep 'native-compile)
   ;; Silence compiler warnings as they can be pretty disruptive
   (setopt native-comp-async-report-warnings-errors nil))
+
+(let ((dir (expand-file-name "lisp/async-eglot/" user-emacs-directory)))
+  (setq load-path (cons dir (remove dir load-path)))
+  (require-with-check 'completion-preview))
+

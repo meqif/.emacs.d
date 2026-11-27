@@ -186,27 +186,33 @@ Return the decoded text as multibyte string."
   (interactive)
   (->
    (shell-command-to-string "uuidgen | tr -d '\n-' | tr -d '\n' | tr '[A-Z]' '[a-z]'")
-   (kill-new)
    (insert)))
 
 (defun meqif/hide-window ()
   (interactive)
   (call-process "osascript" nil nil nil "-e" "tell application \"Finder\" to set visible of process \"Emacs\" to false"))
 
+(defun meqif/get-alternate-file-candidates (target-filename)
+  (-if-let* ((default-directory (-some-> (project-current) (project-root)))
+             (candidates (process-lines "alt" "-j" "--truncate" "5" target-filename)))
+      candidates))
+
 (defun meqif/goto-alternate-file ()
   (interactive)
   (-if-let* ((default-directory (-some-> (project-current) (project-root)))
              (target-filename (f-relative (buffer-file-name) default-directory))
-             (candidate (car (process-lines "alt" target-filename))))
-      (find-file candidate)
+             (candidates (meqif/get-alternate-file-candidates target-filename)))
+      (find-file
+       (completing-read "Alternative file: " (-take 2 candidates)))
     (message "No alternative found!")))
 
 (defun meqif/goto-alternate-file-other-window ()
   (interactive)
   (-if-let* ((default-directory (-some-> (project-current) (project-root)))
              (target-filename (f-relative (buffer-file-name) default-directory))
-             (candidate (car (process-lines "alt" target-filename))))
-      (find-file-other-window candidate)
+             (candidates (meqif/get-alternate-file-candidates target-filename)))
+      (find-file-other-window
+       (completing-read "Alternate file: " (-take 2 candidates)))
     (message "No alternative found!")))
 
 (defun find-monitor-by-name (name monitors)
@@ -241,6 +247,10 @@ Return the decoded text as multibyte string."
                 (leading-number (match-string 2))
                 (new-leading-number (+ 1 (string-to-number leading-number))))
           (replace-match (s-concat leading-space (number-to-string new-leading-number))))))))
+
+(defun meqif/insert-rfc3339-timestamp ()
+  (interactive)
+  (insert (format-time-string "%Y-%m-%dT%H:%M:%S")))
 
 (provide 'defuns)
 ;;; defuns.el ends here

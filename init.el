@@ -61,6 +61,23 @@
 (when (version< emacs-version "29.0")
   (error "This Emacs is too old!"))
 
+;; Work around numeric macOS display IDs in window.el.  Remove this override
+;; when upstream passes FRAME directly to `display-multi-font-p'.
+(defun window-default-font-height (&optional window)
+  "Return height in pixels of WINDOW's default face font.
+WINDOW must be a live window and defaults to the selected one.
+
+The return value accounts for any remapping of the default face
+font on WINDOW's frame."
+  (let* ((window (window-normalize-window window t))
+         (frame (window-frame window))
+         (default-font (face-font 'default frame)))
+    (if (and (not (eq (framep frame) t))
+             (display-multi-font-p frame)
+             (not (string-equal (frame-parameter frame 'font) default-font)))
+        (aref (font-info default-font frame) 3)
+      (frame-char-height frame))))
+
 ;; Cargo culting stuff to make new windows open faster
 (modify-frame-parameters nil '((wait-for-wm . nil)))
 
@@ -100,6 +117,8 @@
 ;; Bring better defaults
 (use-package better-defaults :ensure nil)
 
+(use-package compat)
+
 ;; Essential utility libraries!
 ;; Declare dash before f: Elpaca crashes if a package declared with
 ;; use-package was already queued as a dependency.
@@ -110,6 +129,9 @@
 (use-package s)
 
 (elpaca project)
+
+;; Block until current queue processed.
+(elpaca-wait)
 
 (require 'cl-lib)
 ;; Provide cl-lib function aliases for compatibility
@@ -139,7 +161,12 @@
                                          '("/opt/homebrew/bin/fish" "/usr/local/bin/fish" "/usr/bin/fish"))
         exec-path-from-shell-check-startup-files nil
         shell-file-name exec-path-from-shell-shell-name)
-  (exec-path-from-shell-initialize))
+  (exec-path-from-shell-initialize)
+
+  ;; Fix mise shims
+  (let ((shims (expand-file-name "~/.local/share/mise/shims")))
+    (setenv "PATH" (concat shims path-separator (getenv "PATH")))
+    (add-to-list 'exec-path shims)))
 
 ;; Functions
 (require 'defuns)
@@ -219,7 +246,12 @@
         eldoc-box-only-multi-line t))
 
 (use-package evil
-  :init (setq evil-want-keybinding nil))
+  :init (setq evil-want-keybinding nil)
+  ;; :configure
+  ;; (evil-define-key* 'normal 'global
+  ;;   [tab] #'indent-rigidly-right
+  ;;   [backtab] #'indent-rigidly-left)
+  )
 (elpaca-wait)
 
 (require 'setup-evil)
@@ -303,7 +335,8 @@
 
   (setq vertico-multiform-commands
         '(("magit-branch*" (vertico-sort-override-function . meqif/sort-git-branches))
-          ("magit-rebase-\\(subset\\|branch\\)" (vertico-sort-override-function . meqif/sort-git-branches))
+          ("magit-reset-*" (vertico-sort-override-function . meqif/sort-git-branches))
+          ("magit-rebase-\\(subset\\|branch\\|onto-*\\)" (vertico-sort-override-function . meqif/sort-git-branches))
           (project-find-file (vertico-sort-override-function . meqif/sort-project-files))))
 
   ;; Sorting order for magit branch commands:
@@ -327,14 +360,16 @@
                                       (cond ((string-prefix-p "spec/" file) 'spec)
                                             ((string-prefix-p "sig/" file) 'sig)
                                             ((string-prefix-p "sorbet/" file) 'sorbet)
+                                            ((string-prefix-p "generated/" file) 'generated)
                                             ((not (string-prefix-p "." file)) 'project)
                                             (t 'hidden)))
                                     files)))
-      (append (vertico-sort-alpha (alist-get 'project grouped-files))
-              (vertico-sort-alpha (alist-get 'spec grouped-files))
-              (vertico-sort-alpha (alist-get 'sig grouped-files))
-              (vertico-sort-alpha (alist-get 'sorbet grouped-files))
-              (vertico-sort-alpha (alist-get 'hidden grouped-files))))))
+      (append (vertico-sort-history-length-alpha (alist-get 'project grouped-files))
+              (vertico-sort-history-length-alpha (alist-get 'spec grouped-files))
+              (vertico-sort-history-length-alpha (alist-get 'sig grouped-files))
+              (vertico-sort-history-length-alpha (alist-get 'sorbet grouped-files))
+              (vertico-sort-history-length-alpha (alist-get 'generated grouped-files))
+              (vertico-sort-history-length-alpha (alist-get 'hidden grouped-files))))))
 
 (use-package savehist
   :ensure nil
@@ -381,6 +416,10 @@
         completion-category-defaults nil
         completion-category-overrides nil)
 
+  ;; Use both spaces and single period as separators.
+  ;; This allows matching e.g. 'lisp/defuns.el' with 'ld.el'.
+  ;; (setq orderless-component-separator " +\\|\\.")
+
   (defun without-if-bang (pattern _index _total)
     (when (string-prefix-p "!" pattern)
       `(orderless-without-literal . ,(substring pattern 1))))
@@ -389,8 +428,12 @@
     (when (string-suffix-p "=" pattern)
       `(orderless-literal . ,(s-chop-suffix "=" pattern))))
 
+  (defun starts-with-hat (pattern _index _total)
+    (when (string-suffix-p "=" pattern)
+      `(orderless-literal-prefix . ,(s-chop-prefix "^" pattern))))
+
   (setq orderless-style-dispatchers '(without-if-bang exact-match-if-equals-suffix)
-        orderless-matching-styles '(orderless-initialism orderless-prefixes orderless-literal)))
+        orderless-matching-styles '(orderless-literal-prefix orderless-initialism orderless-prefixes orderless-literal)))
 
 (use-package embark
   :demand
@@ -496,12 +539,7 @@
   :commands wgrep-change-to-wgrep-mode
   :defer t)
 
-(use-package flymake
-  :defer
-  :bind (:map flymake-mode-map
-              ("C-c ! l" . flymake-show-diagnostics-buffer)
-              ("C-c ! n" . flymake-goto-next-error)
-              ("C-c ! p" . flymake-goto-prev-error)))
+(use-package flymake :if (version< emacs-version "29.0"))
 
 (use-package org
   :defer
@@ -742,12 +780,6 @@
 (use-package tagedit
   :after sgml-mode)
 
-(use-package emmet-mode
-  :defer
-  :init
-  (add-hook 'sgml-mode-hook 'emmet-mode)
-  (add-hook 'mustache-mode-hook 'emmet-mode))
-
 (use-package scss-mode
   :defer t
   ;; Don't autocompile SCSS, I usually have task runners doing that
@@ -768,8 +800,10 @@
               ("C-c C-c" . cargo-transient)))
 
 (use-package eglot
+  ;; :disabled
   :ensure nil
   :hook ((rust-mode kotlin-mode ruby-base-mode elixir-ts-mode typescript-ts-mode yaml-ts-mode) . eglot-ensure)
+  ;; :hook ((rust-mode kotlin-mode elixir-ts-mode typescript-ts-mode yaml-ts-mode) . eglot-ensure)
   :bind (:map eglot-mode-map
               ("M-RET" . eglot-code-actions))
   :config
@@ -790,8 +824,15 @@
   (add-to-list 'eglot-server-programs '((elixir-ts-mode) "elixir-ls"))
   (add-to-list 'eglot-server-programs '((ruby-mode ruby-ts-mode) "ruby-lsp"))
   (add-to-list 'eglot-server-programs '(rust-mode "rust-analyzer"))
+  ;; (add-to-list 'eglot-server-programs '((ruby-mode ruby-ts-mode) "/Users/ricardo.martins/Code/fuzzy_ruby_server/target/debug/fuzzy"))
+  ;; (add-to-list 'eglot-server-programs '((ruby-mode ruby-ts-mode) "srb" "tc" "--lsp" "--enable-experimental-rbs-comments" "--enable-all-beta-lsp-features"))
+  ;; (add-to-list 'eglot-server-programs '((ruby-mode ruby-ts-mode) "bundle" "exec" "steep" "langserver"))
+  ;; (add-to-list 'eglot-server-programs '((ruby-mode ruby-ts-mode) "solargraph" "stdio"))
+  (add-to-list 'eglot-server-programs '((ruby-mode ruby-ts-mode) "ruby-lsp"))
+  ;; (add-to-list 'eglot-server-programs '((ruby-mode ruby-ts-mode) "/Users/ricardo.martins/Code/ruby-fast-lsp/target/release/ruby-fast-lsp"))
   (add-to-list 'eglot-server-programs '(terraform-mode "terraform-ls" "serve" "-port" :autoport))
   (add-to-list 'eglot-server-programs '(python-mode "pyright-langserver" "--stdio"))
+  (add-to-list 'eglot-server-programs '(jsonnet-mode "jsonnet-language-server"))
   (setq eglot-autoshutdown t
         eglot-sync-connect nil
         eglot-autoreconnect nil
@@ -815,6 +856,35 @@
   :ensure (eglot-booster :type git :host github :repo "jdtsmith/eglot-booster")
   :init (message "Enabling LSP booster for eglot")
   :config (eglot-booster-mode))
+
+(use-package lspce
+  :disabled
+  :hook ((ruby-base-mode go-ts-mode) . lspce-mode)
+  :defer t
+  :elpaca nil
+  :load-path "site-lisp/lspce"
+  :config
+  (setq lspce-send-changes-idle-time 1)
+
+  ;; You should call this first if you want lspce to write logs
+  (lspce-set-log-file "/tmp/lspce.log")
+
+  ;; By default, lspce will not write log out to anywhere.
+  ;; To enable logging, you can add the following line
+  (lspce-enable-logging)
+  ;; You can enable/disable logging on the fly by calling `lspce-enable-logging' or `lspce-disable-logging'.
+
+  ;; modify `lspce-server-programs' to add or change a lsp server, see document
+  ;; of `lspce-lsp-type-function' to understand how to get buffer's lsp type.
+  ;; Bellow is what I use
+  (setq lspce-server-programs
+        `(("ruby" "solargraph", "stdio")
+          ("rust"  "rust-analyzer" "" lspce-ra-initializationOptions)
+          ("python" "pylsp" "" )
+          ("go" "gopls" "")
+          ("C" "clangd" "--all-scopes-completion --clang-tidy --enable-config --header-insertion-decorators=0")
+          ("java" "java" lspce-jdtls-cmd-args lspce-jdtls-initializationOptions)
+          )))
 
 ;; Misc
 (use-package my-misc :ensure nil)
@@ -850,7 +920,7 @@
   (fix-diff-hl-faces)
   (advice-add 'enable-theme :after #'fix-diff-hl-faces))
 
-(use-package transient :ensure (:host github :repo "emacs-mirror/emacs"))
+(use-package transient :ensure nil)
 
 (use-package magit
   :bind ("C-x g" . magit-status)
@@ -860,6 +930,15 @@
   (setq magit-last-seen-setup-instructions "1.4.0"
         ;; Silence nag on push
         magit-push-always-verify nil)
+
+  ;; TODO: Only in classic
+  ;; (remove-hook 'magit-status-sections-hook 'magit-insert-status-headers)
+  ;; (remove-hook 'magit-status-headers-hook 'magit-insert-tags-header)
+  ;; (remove-hook 'magit-status-headers-hook 'magit-insert-unpulled-from-pushremote)
+  (setq magit-refs-filter-alist
+        '(("-deploy$")
+          ("meqif\\|[rR]5?[uU][/-]\\|master$\\|main$" . t)
+          (".")))
 
   ;; Make fine-grained changes more obvious
   (setq magit-diff-refine-hunk 'all)
@@ -871,6 +950,8 @@
 
   ;; Add git-spr to the "push" transient menu
   (transient-append-suffix 'magit-push "p" '("s" "spr update" meqif/git-spr-update))
+
+  ;; (setq magit-status-sections-hook '(magit-insert-status-headers magit-insert-unstaged-changes magit-insert-staged-changes magit-insert-unpushed-to-upstream-or-recent))
 
   (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh)
 
@@ -980,6 +1061,7 @@ unnecessary."
          "\\.ru\\'"
          "Gemfile\\'"
          "Guardfile\\'"
+         "Steepfile\'"
          "Capfile\\'"
          "Vagrantfile\\'")
   :config
@@ -1040,23 +1122,42 @@ unnecessary."
               rspec-verify-single
               rspec-toggle-spec-and-target-find-example
               rspec-run-test-subset
+              rspec-run-current-file-in-devspace
               hydra-rspec/body)
-  :after ruby-base-mode
+  :after (ruby-mode ruby-ts-mode)
   :config
-  (setq rspec-command-options "--format progress"
-        rspec-use-docker-when-possible t
-        rspec-docker-container "tests")
+  (setq rspec-use-opts-file-when-available nil
+        rspec-command-options "--format progress")
+  (setq rspec-use-relative-path t
+        rspec-use-bundler-when-possible nil
+        rspec-spec-command "/Users/ricardo.martins/Code/zendesk/ml-triage-service/rspec_scooter.sh")
 
-  (when (eq window-system 'mac)
-    (defun rspec-run-current-file-in-devspace ()
-      (interactive)
-      (when (not rspec-mode)
-        (error "Not an rspec-mode buffer!"))
-      (-let* ((target-file (-when-let* ((buffer-name (buffer-file-name)))
-                             (f-relative buffer-name (project-root (project-current)))))
-              (iterm-command (format "bundle exec rspec %s" target-file))
-              (main-command "python3 ~/.emacs.d/python/iterm2_remote_control.py"))
-        (shell-command (format "%s %s" main-command iterm-command)))))
+  ;; Set up rspec commands to use iterm-devspace wrapper
+  ;; (setq rspec-use-relative-path t)
+  ;; (defun iterm-devspace (command)
+  ;;   (s-join " " (list
+  ;;                "python3 ~/.emacs.d/python/iterm2_remote_control.py"
+  ;;                command)))
+  ;; (advice-add #'rspec-runner :filter-return #'iterm-devspace)
+
+  ;; (defun rspec-run-current-file-in-devspace ()
+  ;;   (interactive)
+  ;;   (when (not rspec-mode)
+  ;;     (error "Not an rspec-mode buffer!"))
+  ;;   (-let* ((target-file (-when-let* ((buffer-name (buffer-file-name)))
+  ;;                          (f-relative buffer-name (project-root (project-current)))))
+  ;;           (iterm-command (format "bundle exec rspec %s" target-file))
+  ;;           (main-command "python3 ~/.emacs.d/python/iterm2_remote_control.py"))
+  ;;     (shell-command (format "%s %s" main-command iterm-command))))
+  (defun rspec-verify-in-scooter ()
+  (interactive)
+  (let ((test-file (f-relative buffer-file-name (project-root (project-current)))))
+    (shell-command
+     (format
+      "osascript -e 'tell application \"Ghostty\" to activate' \
+          -e 'delay 0.1' \
+          -e 'tell application \"System Events\" to keystroke \"bundle exec rspec %s\"' \
+          -e 'tell application \"System Events\" to key code 36'" test-file))))
 
   (defun rspec-run-test-subset (type)
     (-let* ((relative-path (pcase type
@@ -1070,14 +1171,15 @@ unnecessary."
 (use-package rubocop
   :hook (ruby-base-mode . rubocop-mode)
   :config
-  (setq rubocop-check-command "rubocop --format emacs --parallel"))
+  (setq rubocop-check-command "rubocop --format emacs --parallel")
+  (setq rubocop-format-on-save nil))
 
 ;; Automatically expand # to #{} inside double-quoted strings
 (use-package ruby-tools
   :hook (ruby-base-mode . ruby-tools-mode)
   :delight "🛠")
 
-(use-package rbs-mode)
+(use-package rbs-mode :defer)
 
 (use-package blacken
   :after python
@@ -1172,7 +1274,7 @@ unnecessary."
   ;; Show human-friendly file sizes and sort numbers properly
   (setq-default dired-listing-switches "-alhv")
 
-  (let ((gnu-ls-path "/usr/local/bin/gls"))
+  (let ((gnu-ls-path "/opt/homebrew/bin/gls"))
     (when (and (s-equals? system-type "darwin") (f-exists? gnu-ls-path))
       (setq dired-use-ls-dired t
             insert-directory-program gnu-ls-path))))
@@ -1180,6 +1282,9 @@ unnecessary."
 (use-package ibuffer
   :ensure nil
   :bind ("C-x C-b" . ibuffer))
+
+(use-package dired-filter
+  :hook (dired-mode . dired-filter-mode))
 
 (use-package ibuffer-vc
   :after ibuffer
@@ -1216,18 +1321,19 @@ unnecessary."
   (setq xref-after-jump-hook '(pulsar-recenter-middle pulsar-pulse-line))
   (setq xref-after-return-hook '(pulsar-recenter-middle pulsar-pulse-line)))
 
-(use-package dumb-jump
-  :defer t
-  :config
-  (add-hook 'dumb-jump-after-jump-hook #'pulsar-recenter-middle)
-  (add-hook 'dumb-jump-after-jump-hook #'pulsar-pulse-line)
-  (setq dumb-jump-selector 'completing-read
-        dumb-jump-force-searcher 'rg))
+;; (use-package dumb-jump
+;;   :defer t
+;;   :config
+;;   (add-hook 'dumb-jump-after-jump-hook #'pulsar-recenter-middle)
+;;   (add-hook 'dumb-jump-after-jump-hook #'pulsar-pulse-line)
+;;   (add-hook 'xref-backend-functions #'dumb-jump-xref-activate)
+;;   (setq dumb-jump-selector 'completing-read
+;;         dumb-jump-force-searcher 'rg))
 
-(use-package smart-jump
-  :after eglot
-  :config
-  (smart-jump-setup-default-registers))
+;; (use-package smart-jump
+;;   :after eglot
+;;   :config
+;;   (smart-jump-setup-default-registers))
 
 (use-package iedit
   :defer
@@ -1354,7 +1460,10 @@ unnecessary."
   :config
   (setopt ghostel-shell "/opt/homebrew/bin/fish"))
 
-(use-package evil-ghostel)
+(use-package evil-ghostel
+  :after (ghostel evil)
+  :hook (ghostel-mode . evil-ghostel-mode))
+
 (use-package consult-ghostel)
 
 (use-package olivetti
@@ -1368,12 +1477,19 @@ unnecessary."
   :config
   (add-hook 'before-save-hook #'gofmt-before-save))
 
-(use-package terraform-mode)
+(use-package terraform-mode
+  :hook ((terraform-mode) . terraform-format-on-save-mode)
+  :config
+  (add-hook 'terraform-mode-hook (lambda () (setq-local compile-command "terraform validate"))))
 
 (use-package deadgrep
   :defer
   :init
   (evil-set-initial-state 'deadgrep-mode 'normal))
+
+(use-package wgrep-deadgrep
+  :after deadgrep
+  :hook (deadgrep-finished . wgrep-deadgrep-setup))
 
 (use-package project
   :ensure nil
@@ -1386,7 +1502,7 @@ unnecessary."
   (run-with-timer 1 300 'meqif/clean-removed-projects)
 
   (setq project-switch-commands
-        '((?f "Find file" project-find-file)
+        '((?f "Find file" (lambda () (interactive) (project-find-file t)))
           (?g "Find regexp" project-find-regexp)
           (?G "Find expression (deadgrep)" deadgrep)
           (?d "Dired" project-dired)
@@ -1423,7 +1539,11 @@ unnecessary."
   ;; Persist bookmarks to file after every change
   (setq bookmark-save-flag 1))
 
-(use-package burly)
+(use-package burly
+  :defer t
+  :config
+  ;; Ensure bookmarks have been loaded
+  (bookmark-maybe-load-default-file))
 
 ;; First try to indent the current line, and if the line
 ;; was already indented, then try `completion-at-point'
@@ -1446,6 +1566,15 @@ unnecessary."
 
 (use-package jsonnet-mode
   :defer t)
+
+(use-package dhall-mode
+  :defer t)
+
+(use-package graphql-mode
+  :defer t)
+
+;; For GraphQL API requests
+(use-package request :defer t)
 
 (use-package csv-mode
   :defer t
@@ -1488,6 +1617,18 @@ unnecessary."
 (use-package jinx
   :hook (text-mode . jinx-mode))
 
+(use-package protobuf-mode
+  :config
+  (defconst my-protobuf-style
+    '((c-basic-offset . 2)
+      (indent-tabs-mode . nil)))
+
+  (add-hook 'protobuf-mode-hook
+            (lambda () (c-add-style "my-style" my-protobuf-style t))))
+
+;; Narrow buffer to matching lines
+(use-package loccur)
+
 (use-package treesit-auto
   :disabled
   :config
@@ -1523,6 +1664,28 @@ unnecessary."
 
 (use-package vc-jj)
 
+(use-package yaml-mode
+  :defer
+  :config
+  (setq-mode-local yaml-mode tab-width 2)
+  (setq-mode-local yaml-ts-mode tab-width 2))
+
+(use-package just-ts-mode
+  :defer)
+
+(use-package jj-mode
+  :ensure (:host github :repo "bolivier/jj-mode.el"))
+
+(use-package allium-mode
+  :ensure (:host github :repo "juxt/allium-tools"
+             :files ("packages/allium-mode/*.el"))
+  :mode "\.allium'")
+
+;; (use-package hotfuzz
+;;   :ensure (:host github :repo "axelf4/hotfuzz")
+;;   :config
+;;   (setq completion-styles '(hotfuzz)))
+
 (use-package server
   :ensure nil
   :defer 2
@@ -1533,5 +1696,40 @@ unnecessary."
 
 ;; After startup, set reasonable values for garbage collection
 (add-hook 'emacs-startup-hook
-          (lambda () (setq gc-cons-threshold 16777216
+          (lambda () (setq gc-cons-threshold (* 512 1024 1024)
                       gc-cons-percentage 0.1)))
+
+(elpaca-wait)
+
+(let ((dir (expand-file-name "lisp/async-eglot/" user-emacs-directory)))
+  (setq load-path (cons dir (remove dir load-path)))
+  (require-with-check 'eglot))
+
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(custom-safe-themes
+   '("ea4dd126d72d30805c083421a50544e235176d9698c8c541b824b60912275ba1" default))
+ '(package-selected-packages '(compat modus-themes))
+ '(warning-suppress-log-types '((comp) (emacs))))
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(fringe ((t :background "#fefcf4")))
+ '(header-line ((t :box (:line-width 4 :color "#ede3e0" :style nil))))
+ '(header-line-highlight ((t :box (:color "#000000"))))
+ '(keycast-key ((t)))
+ '(line-number ((t :background "#fefcf4")))
+ '(mode-line ((t :box (:line-width 2 :color "#e8dfd1" :style nil))))
+ '(mode-line-active ((t :box (:line-width 2 :color "#e8dfd1" :style nil))))
+ '(mode-line-highlight ((t :box (:color "#000000"))))
+ '(mode-line-inactive ((t :box (:line-width 2 :color "#f6ece5" :style nil))))
+ '(tab-bar-tab ((t :box (:line-width 4 :color "#fdf6eb" :style nil))))
+ '(tab-bar-tab-inactive ((t :box (:line-width 4 :color "#c8bab8" :style nil))))
+ '(window-divider ((t :background "#fefcf4" :foreground "#fefcf4")))
+ '(window-divider-first-pixel ((t :background "#fefcf4" :foreground "#fefcf4")))
+ '(window-divider-last-pixel ((t :background "#fefcf4" :foreground "#fefcf4"))))

@@ -15,6 +15,9 @@
   (setq x-meta-keysym 'super
         x-super-keysym 'meta))
 
+(when (eq window-system 'ns)
+  (global-set-key (kbd "s-l") 'goto-line))
+
 ;; For emacs-mac
 (when (eq window-system 'mac)
   (progn

@@ -42,16 +42,19 @@
       'modus-operandi
     'modus-operandi-tinted))
 
-(defvar night-theme 'ef-elea-dark)
+(defvar night-theme 'modus-vivendi-tinted)
 
 (use-package circadian
   :config
   (add-hook 'circadian-after-load-theme-hook
             #'(lambda (theme)
-                (set-face-attribute 'default nil :font "MonoLisa 1.2 v3 14")))
+                (set-face-attribute 'default nil :font
+                                    (if (eq theme night-theme)
+                                        "MonoLisa 1.2 v3 15"
+                                      "MonoLisa 1.2 v3 14"))))
   (setq circadian-themes
         `(("8:00" . ,day-theme)
-          ("17:00" . ,night-theme)))
+          ("17:30" . ,night-theme)))
 
   (circadian-setup))
 
