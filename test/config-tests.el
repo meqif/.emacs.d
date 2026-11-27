@@ -9,7 +9,7 @@
 (defconst meqif-test/root
   (file-name-directory (directory-file-name (file-name-directory load-file-name))))
 
-(dolist (package '(dash s f))
+(dolist (package '(dash s f go-mode))
   (add-to-list 'load-path
                (expand-file-name (format "elpaca/builds/%s" package) meqif-test/root))
   (require package))
@@ -111,5 +111,19 @@
               ((symbol-function 'async-shell-command) (lambda (cmd) (setq command cmd))))
       (meqif/elixir-mix-format)
       (should (equal command "mix format")))))
+
+(ert-deftest meqif-test/go-save-hook-formats-only-go-buffers ()
+  (let ((before-save-hook nil)
+        (calls 0))
+    (mapc #'eval (meqif-test/package-config 'go-mode))
+    (cl-letf (((symbol-function 'gofmt) (lambda () (cl-incf calls))))
+      (dotimes (_ 2)
+        (with-temp-buffer
+          (go-mode)
+          (run-hooks 'before-save-hook)))
+      (should (= calls 2))
+      (with-temp-buffer
+        (run-hooks 'before-save-hook))
+      (should (= calls 2)))))
 
 ;;; config-tests.el ends here

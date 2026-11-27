@@ -1332,7 +1332,7 @@ unnecessary."
 (use-package go-mode
   :defer
   :config
-  (add-hook 'before-save-hook 'gofmt-before-save t t))
+  (add-hook 'before-save-hook #'gofmt-before-save))
 
 (use-package terraform-mode)
 
