@@ -171,9 +171,12 @@ within lines, adds `git spr update` to the push menu, and appends a Jira ticket
 identifier to commit messages when the branch name supplies one. Commit buffers
 use a 72-character fill width.
 
-Diff-hl marks changed lines in the fringe. Git-gutter supplies hunk navigation,
-and Vdiff and Smerge support comparisons and conflict resolution. Browse at
-Remote opens source locations on the repository's hosting site.
+Diff-hl marks changed lines in the fringe and supplies hunk navigation. Open
+`\j`, then use `j` or `n` for the next hunk, `k` or `p` for the previous hunk,
+and `q` to quit. Each jump recenters the window; navigation stops at the first
+or last hunk rather than wrapping. Vdiff and Smerge support comparisons and
+conflict resolution. Browse at Remote opens source locations on the
+repository's hosting site.
 
 Ghostel provides terminal buffers with Evil and Consult integrations. The
 project-switch menu opens a terminal through `ghostel-project`. Compilation
@@ -250,8 +253,8 @@ emacs -Q --batch -l test/config-tests.el -f ert-run-tests-batch-and-exit
 ```
 
 These tests cover selected save hooks, TLS defaults, shell argument handling,
-RSpec directory isolation, and the native-compilation setting. They do not test
-the full interactive setup.
+RSpec directory isolation, hunk navigation bindings, and the native-compilation
+setting. They do not test the full interactive setup.
 
 For Emacs Lisp conventions, see
 [Bozhidar Batsov's style guide](https://github.com/bbatsov/emacs-lisp-style-guide).

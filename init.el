@@ -805,7 +805,7 @@
 
 ;; Enable diff indication on the fringe
 (use-package diff-hl
-  :commands diff-hl-magit-post-refresh
+  :commands (diff-hl-magit-post-refresh diff-hl-next-hunk diff-hl-previous-hunk)
   :init
   (add-hook 'prog-mode-hook 'turn-on-diff-hl-mode)
   (add-hook 'vc-dir-mode-hook 'turn-on-diff-hl-mode)
@@ -1088,7 +1088,18 @@ unnecessary."
     ("o" default-text-scale-decrease "out")
     ("0" default-text-scale-reset "reset")
     ("q" nil "quit" :color blue))
-  (general-evil-leader-define-key "z" #'hydra-zoom/body))
+
+  (defhydra hydra-git-hunk-navigation ()
+    "Navigate to hunk"
+    ("j" #'(lambda () (interactive) (diff-hl-next-hunk) (recenter)) "next")
+    ("n" #'(lambda () (interactive) (diff-hl-next-hunk) (recenter)) "next")
+    ("k" #'(lambda () (interactive) (diff-hl-previous-hunk) (recenter)) "previous")
+    ("p" #'(lambda () (interactive) (diff-hl-previous-hunk) (recenter)) "previous")
+    ("q" nil "quit" :color blue))
+
+  (general-evil-leader-define-key
+    "z" #'hydra-zoom/body
+    "j" #'hydra-git-hunk-navigation/body))
 
 (use-package major-mode-hydra
   :after hydra
@@ -1442,19 +1453,6 @@ unnecessary."
   :ensure (substitute :type git :host sourcehut :repo "meqif/substitute")
   :config
   (setq substitute-highlight t))
-
-(use-package git-gutter
-  :hook (prog-mode . git-gutter-mode)
-  :config
-  (setq git-gutter:window-width 0)
-  (defhydra hydra-git-hunk-navigation ()
-    "Navigate to hunk"
-    ("j" #'(lambda () (interactive) (git-gutter:next-hunk 1) (recenter)) "next")
-    ("n" #'(lambda () (interactive) (git-gutter:next-hunk 1) (recenter)) "next")
-    ("k" #'(lambda () (interactive) (git-gutter:previous-hunk 1) (recenter)) "previous")
-    ("p" #'(lambda () (interactive) (git-gutter:previous-hunk 1) (recenter)) "previous")
-    ("q" nil "quit" :color blue))
-  (general-evil-leader-define-key "j" #'hydra-git-hunk-navigation/body))
 
 (use-package jinx
   :hook (text-mode . jinx-mode))

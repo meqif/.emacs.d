@@ -156,6 +156,26 @@
             (should (equal rspec-docker-cwd "/app/"))))
       (delete-directory directory t))))
 
+(ert-deftest meqif-test/hunk-navigation-uses-diff-hl-and-recenters ()
+  (let* ((hydra (cl-find-if
+                 (lambda (form)
+                   (and (eq (car-safe form) 'defhydra)
+                        (eq (cadr form) 'hydra-git-hunk-navigation)))
+                 (meqif-test/package-config 'hydra)))
+         (heads (nthcdr 4 hydra)))
+    (should hydra)
+    (dolist (binding '(("j" . next) ("n" . next)
+                       ("k" . previous) ("p" . previous)))
+      (let (calls)
+        (cl-letf (((symbol-function 'diff-hl-next-hunk)
+                   (lambda () (push 'next calls)))
+                  ((symbol-function 'diff-hl-previous-hunk)
+                   (lambda () (push 'previous calls)))
+                  ((symbol-function 'recenter)
+                   (lambda () (push 'recenter calls))))
+          (funcall (eval (cadr (assoc (car binding) heads))))
+          (should (equal (nreverse calls) (list (cdr binding) 'recenter))))))))
+
 (require 'comp)
 
 (ert-deftest meqif-test/early-init-disables-runtime-native-compilation ()
