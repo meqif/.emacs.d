@@ -25,6 +25,15 @@ emacs
 On first launch, Elpaca bootstraps itself with Git and installs the packages
 listed in `init.el`. Allow network access and time for packages to build.
 
+Elpaca is pinned to `v0.2.0`. Source checkouts live in `elpaca/repos/`, and
+compiled packages live in `elpaca/builds/`. Version control ignores the entire
+`elpaca/` directory, so back it up before upgrading the package manager;
+reverting this configuration alone will not restore installed packages.
+
+For other package updates, use `elpaca-fetch` to fetch changes, review them,
+then use `elpaca-merge` to merge and rebuild. Restart Emacs to load updated
+packages. Elpaca itself stays at the pinned release until you change its recipe.
+
 Elpaca installs Emacs packages, not every tool they call. Before using the full
 setup, review these machine-specific requirements:
 
@@ -253,8 +262,9 @@ emacs -Q --batch -l test/config-tests.el -f ert-run-tests-batch-and-exit
 ```
 
 These tests cover selected save hooks, TLS defaults, shell argument handling,
-RSpec directory isolation, hunk navigation bindings, and the native-compilation
-setting. They do not test the full interactive setup.
+RSpec directory isolation, hunk navigation bindings, the Elpaca release pin and
+source layout, and the native-compilation setting. They do not test the full
+interactive setup.
 
 For Emacs Lisp conventions, see
 [Bozhidar Batsov's style guide](https://github.com/bbatsov/emacs-lisp-style-guide).

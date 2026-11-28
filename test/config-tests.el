@@ -176,6 +176,30 @@
           (funcall (eval (cadr (assoc (car binding) heads))))
           (should (equal (nreverse calls) (list (cdr binding) 'recenter))))))))
 
+(ert-deftest meqif-test/elpaca-bootstrap-pins-release-and-keeps-source-layout ()
+  (let* ((bindings
+          (with-temp-buffer
+            (insert-file-contents (expand-file-name "init.el" meqif-test/root))
+            (goto-char (point-min))
+            (cl-loop for form = (read (current-buffer))
+                     until (equal form '(elpaca-wait))
+                     when (eq (car-safe form) 'defvar)
+                     collect (list (cadr form) (caddr form)))))
+         (settings
+          (eval `(let* ((user-emacs-directory ,meqif-test/root)
+                        (elpaca-sources-directory nil)
+                        ,@bindings)
+                   (list elpaca-installer-version elpaca-sources-directory
+                         elpaca-builds-directory elpaca-order))
+                t))
+         (recipe (cdr (nth 3 settings))))
+    (should (= (nth 0 settings) 0.12))
+    (should (equal (nth 1 settings) (expand-file-name "elpaca/repos/" meqif-test/root)))
+    (should (equal (nth 2 settings) (expand-file-name "elpaca/builds/" meqif-test/root)))
+    (should (equal (plist-get recipe :ref) "v0.2.0"))
+    (should (eq (plist-get recipe :inherit) 'ignore))
+    (should (equal (plist-get recipe :build) '(:not elpaca-activate)))))
+
 (require 'comp)
 
 (ert-deftest meqif-test/early-init-disables-runtime-native-compilation ()
