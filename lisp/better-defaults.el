@@ -87,7 +87,7 @@
 (setq delete-pair-blink-delay 0.1)
 
 ;; We're in 2023, sir.
-(setq pixel-scroll-precision-mode t)
+(pixel-scroll-precision-mode +1)
 
 ;; When I maximize the frame, I don't care about fitting the frame to the
 ;; characters, I want Emacs to maximize the whole frame like any other
