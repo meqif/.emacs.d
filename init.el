@@ -1317,7 +1317,7 @@ unnecessary."
 
 (use-package olivetti
   :defer
-  :hook ((org-mode zettelkasten-mode) . olivetti-mode)
+  :hook (org-mode . olivetti-mode)
   :config
   (setq-default olivetti-body-width 100))
 

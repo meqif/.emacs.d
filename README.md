@@ -208,10 +208,7 @@ code blocks, table-of-contents generation, tree-sitter markup visibility, and
 ETAF preview commands. Jinx checks spelling in text modes. Annotate stores
 annotations without changing the source file.
 
-`lisp/zettelkasten.el` contains an older Markdown note system with tags,
-references, backlinks, and xref navigation. It depends on Ivy/Counsel and an
-external searcher, but the current startup configuration does not load it.
-Other older remnants include a Company/Ispell helper and Ido/Smex state files;
+Older remnants include a Company/Ispell helper and Ido/Smex state files;
 these do not make those completion systems active.
 
 ## Defaults and startup
@@ -242,7 +239,6 @@ No-littering keeps much of the generated state under `etc/` and `var/`.
 | [`lisp/defuns.el`](lisp/defuns.el) | Custom file, window, Ruby, and note commands |
 | [`lisp/my-misc.el`](lisp/my-misc.el) | Indentation, evaluation, scaling, and scratch-buffer settings |
 | `lisp/local.el` | Optional, untracked machine-specific settings |
-| [`lisp/zettelkasten.el`](lisp/zettelkasten.el) | Note-system code not loaded by startup |
 | [`etc/yasnippet/snippets/`](etc/yasnippet/snippets/) | Personal snippets |
 | [`test/config-tests.el`](test/config-tests.el) | ERT regression tests for selected configuration behavior |
 
