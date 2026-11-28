@@ -359,11 +359,6 @@
   :init
   (savehist-mode))
 
-(use-package prescient
-  :config
-   (setopt prescient-persist-mode t)
-   (setopt completion-preview-sort-function #'prescient-completion-sort))
-
 (use-package consult
   :demand
   :bind (("s-r" . consult-imenu))

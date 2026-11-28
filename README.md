@@ -96,7 +96,6 @@ The completion stack divides the work among small packages:
 | Marginalia | Adds descriptions and metadata beside candidates |
 | Embark | Offers actions on a candidate or the object at point |
 | Savehist | Saves minibuffer history between sessions |
-| Prescient | Supplies the configured sorting function for inline completion previews |
 
 **Selectrum is not enabled.** Its name survives in a comment about reproducing
 completion-in-region behavior. Vertico supplies the current minibuffer
@@ -122,8 +121,9 @@ Completion inside an editing buffer uses a separate interface:
 - **Before Emacs 30.1:** Corfu shows automatic popups, Kind Icon labels candidate
   types, and popup documentation appears after a short delay. Tab and Shift-Tab
   move through candidates.
-- **Emacs 30.1 onward:** built-in `completion-preview` shows inline suggestions,
-  with Prescient configured to sort them.
+- **Emacs 30.1 onward:** built-in `completion-preview` shows inline suggestions.
+  Its default sorter orders candidates by length, then alphabetically, unless
+  the completion source supplies its own sorting.
 
 Eglot and Yasnippet provide completion candidates. Tab first tries indentation,
 then completion. Yasnippet expands snippets, including those under
