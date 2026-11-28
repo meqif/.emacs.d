@@ -1307,17 +1307,6 @@ unnecessary."
                    (funcall 'compilation-filter proc
                             (xterm-color-filter string))))))))
 
-(use-package vterm
-  :commands vterm
-  :config
-  (add-hook 'vterm-mode-hook
-            #'(lambda ()
-                (setq-local
-                 ;; Disable font height override in vterm because it messes up the displayed text area
-                 default-text-properties nil
-                 ;; Disable line highlight
-                 global-hl-line-mode nil))))
-
 (use-package ghostel
   :ensure t
   :config
@@ -1360,7 +1349,7 @@ unnecessary."
           (?G "Find expression (deadgrep)" deadgrep)
           (?d "Dired" project-dired)
           (?m "Magit" (lambda () (interactive) (magit-status (project-root (project-current t)))))
-          (?s "Vterm" vterm))))
+          (?s "Ghostel" ghostel-project))))
 
 (use-package replace
   :ensure nil
