@@ -1485,6 +1485,8 @@ unnecessary."
   :defer t
   :mode ("\\.container\\'" . systemd-mode))
 
+(use-package vc-jj)
+
 (use-package server
   :ensure nil
   :defer 2
