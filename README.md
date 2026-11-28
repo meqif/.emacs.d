@@ -31,8 +31,8 @@ setup, review these machine-specific requirements:
 - **Shell:** startup imports the environment from a login Fish shell. The
   configuration searches common Homebrew and Linux paths; Ghostel explicitly
   uses `/opt/homebrew/bin/fish`. Adjust these paths if needed.
-- **Fonts:** the daytime theme hook selects MonoLisa. Choose a font available
-  on your machine.
+- **Fonts:** the theme-change hook selects MonoLisa for both themes. Choose a
+  font available on your machine.
 - **Search and navigation:** install `ripgrep` (`rg`). The alternate-file
   commands also require the external `alt` program.
 - **Language tools:** install the servers, formatters, and test runners for the
@@ -194,9 +194,9 @@ Circadian switches themes on a fixed schedule:
 | 08:00 | Modus Operandi before Emacs 30; Modus Operandi Tinted on newer versions |
 | 17:00 | Ef Elea Dark |
 
-The daytime theme hook selects MonoLisa. My optional local settings maximize
-the frame and define a screen-sharing mode that shows line numbers and enables
-larger text.
+The theme-change hook selects MonoLisa for both themes. My optional local
+settings maximize the frame and define a screen-sharing mode that shows line
+numbers and enables larger text.
 
 Org uses `TODO → DOING → DONE`, capture on `C-c c`, and `~/organizer.org` as the
 default notes file. Meeting notes go under `~/meeting-notes/` with dated names

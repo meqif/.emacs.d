@@ -48,8 +48,7 @@
   :config
   (add-hook 'circadian-after-load-theme-hook
             #'(lambda (theme)
-                (cond ((eq theme day-theme)
-                       (set-face-attribute 'default nil :font "MonoLisa 1.2 v3 14")))))
+                (set-face-attribute 'default nil :font "MonoLisa 1.2 v3 14")))
   (setq circadian-themes
         `(("8:00" . ,day-theme)
           ("17:00" . ,night-theme)))
