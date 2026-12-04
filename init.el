@@ -101,6 +101,11 @@
 (use-package better-defaults :ensure nil)
 
 ;; Essential utility libraries!
+;; Declare dash before f: Elpaca crashes if a package declared with
+;; use-package was already queued as a dependency.
+(use-package dash
+  :defer t
+  :config (dash-enable-font-lock))
 (use-package f)
 (use-package s)
 
@@ -112,11 +117,6 @@
   (defalias 'evenp 'cl-evenp))
 (unless (fboundp 'incf)
   (defalias 'incf 'cl-incf))
-
-(use-package dash
-  :defer t
-  :config (dash-enable-font-lock))
-(elpaca-wait)
 
 (use-package no-littering
   :config
