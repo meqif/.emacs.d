@@ -666,7 +666,33 @@
   :ensure (:host github :repo "emacs-taf/etaf-md" :files ("etaf-md.el" "lisp"))
   :commands (etaf-md-open
              etaf-md-preview
-             etaf-md-doctor))
+             etaf-md-doctor)
+  :config
+  ;; Work around etaf-md's watch re-arming, which freezes Emacs after an atomic
+  ;; save.  etaf-md re-arms inside the synchronous `stopped' callback while the
+  ;; old descriptor is still current, so each removal re-arms again until
+  ;; `max-lisp-eval-depth'.  kqueue also reuses the descriptor number, so the
+  ;; outer removal then drops the new watch.  Forget the descriptor before
+  ;; removing it, and re-arm from a timer instead of inside the callback.  An
+  ;; atomic save only reports `deleted', so repaint after re-arming.
+  (defun meqif/etaf-md-forget-watch (file &rest _)
+    "Forget FILE's etaf-md watch descriptor, then remove the watch."
+    (when-let* ((file (etaf-md--canonical-file file))
+                (old (gethash file etaf-md--follow-watches)))
+      (remhash file etaf-md--follow-watches)
+      (ignore-errors (file-notify-rm-watch old))))
+  (defun meqif/etaf-md-defer-rearm (rearm file &rest args)
+    "Run REARM for FILE with ARGS from a timer, then repaint FILE's preview."
+    (run-at-time 0 nil
+                 (lambda ()
+                   (apply rearm file args)
+                   (when-let* ((session (gethash file etaf-md--follow-sessions)))
+                     (plist-put session :live-tick nil)
+                     (plist-put session :dirty-span nil)
+                     (etaf-md--follow-schedule file t)))))
+  (advice-add 'etaf-md--follow-watch :before #'meqif/etaf-md-forget-watch)
+  (advice-add 'etaf-md--follow-unregister :before #'meqif/etaf-md-forget-watch)
+  (advice-add 'etaf-md--follow-rearm :around #'meqif/etaf-md-defer-rearm))
 
 (use-package js2-mode
   :mode "\\.js\\'"
