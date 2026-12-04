@@ -618,24 +618,52 @@
   :hook (markdown-ts-mode . markdown-ts-appear-mode))
 
 ;; ETAF Emacs Text Application Framework
+;; The ETAF packages live in subdirectories of the emacs-taf/etaf monorepo.
+;; Each package adds its own lisp/ directory to `load-path' and finds native
+;; helpers through ../native/, so link those directories instead of flattening.
+;; Declare dependencies first: Elpaca v0.2.0 crashes if use-package declares a
+;; package that is already queued as a dependency.
 (use-package ecss
-  :ensure (:host github :repo "emacs-taf/ecss")
+  :ensure (:host github :repo "emacs-taf/etaf"
+                 :files ("packages/ecss/ecss.el" "packages/ecss/lisp"))
   :defer t)
 
 (use-package ebox
-  :ensure (:host github :repo "emacs-taf/ebox")
+  :ensure (:host github :repo "emacs-taf/etaf"
+                 :files ("packages/ebox/ebox.el" "packages/ebox/lisp" "packages/ebox/native"))
   :defer t)
 
 (use-package etaf
-  :ensure (:host github :repo "emacs-taf/etaf")
+  :ensure (:host github :repo "emacs-taf/etaf"
+                 :files ("packages/etaf/etaf.el" "packages/etaf/lisp"))
   :defer t)
 
 (use-package etaf-ui
-  :ensure (:host github :repo "emacs-taf/etaf-ui")
+  :ensure (:host github :repo "emacs-taf/etaf"
+                 :files ("packages/etaf-ui/etaf-ui.el" "packages/etaf-ui/lisp"))
   :defer t)
 
+(use-package etaf-media
+  :ensure (:host github :repo "emacs-taf/etaf"
+                 :files ("packages/etaf-media/etaf-media.el" "packages/etaf-media/lisp"
+                         "packages/etaf-media/native"))
+  :defer t)
+
+(use-package etaf-doc
+  :ensure (:host github :repo "emacs-taf/etaf"
+                 :files ("packages/etaf-doc/etaf-doc.el" "packages/etaf-doc/lisp"
+                         "packages/etaf-doc/native"))
+  :defer t)
+
+;; Provides `etaf-install-native' for prebuilt native modules.  With Elpaca,
+;; target the package that owns the module, such as etaf-doc, not etaf-md.
+(use-package etaf-install
+  :ensure (:host github :repo "emacs-taf/etaf"
+                 :files ("packages/etaf-install/etaf-install.el" "packages/etaf-install/lisp"))
+  :commands (etaf-install-native))
+
 (use-package etaf-md
-  :ensure (:host github :repo "emacs-taf/etaf-md")
+  :ensure (:host github :repo "emacs-taf/etaf-md" :files ("etaf-md.el" "lisp"))
   :commands (etaf-md-open
              etaf-md-preview
              etaf-md-doctor))
