@@ -799,9 +799,14 @@ font on WINDOW's frame."
   :bind (:map rust-mode-map
               ("C-c C-c" . cargo-transient)))
 
+;; Added to ensure it's a newer version than shipped with Neomacs,
+;; because of eglot's requirements (1.30.0+)
+(use-package jsonrpc :ensure t)
+
 (use-package eglot
   ;; :disabled
   :ensure nil
+  :after jsonrpc
   :hook ((rust-mode kotlin-mode ruby-base-mode elixir-ts-mode typescript-ts-mode yaml-ts-mode) . eglot-ensure)
   ;; :hook ((rust-mode kotlin-mode elixir-ts-mode typescript-ts-mode yaml-ts-mode) . eglot-ensure)
   :bind (:map eglot-mode-map
