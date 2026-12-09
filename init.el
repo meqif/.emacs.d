@@ -1101,7 +1101,7 @@ unnecessary."
   (defun guess-docker-cwd ()
     "Attempt to guess the value of APP_HOME in the project's Dockerfile."
     (-when-let* ((project-root (-some-> (project-current) (project-root)))
-                 (dockerfile (concat project-root "Dockerfile"))
+                 (dockerfile (expand-file-name "Dockerfile" project-root))
                  (_ (f-exists? dockerfile))
                  (output (car (process-lines "sed" "-En"
                                              "s/^ENV[[:space:]]+APP_HOME[[:space:]=]+(.*)/\\1/p"
