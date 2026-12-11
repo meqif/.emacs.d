@@ -5,6 +5,22 @@
 ;; Emacs HEAD (27+) introduces early-init.el, which is run before init.el,
 ;; before package and UI initialization happens.
 
+;; Neomacs lacks emacs-build-time; use its source date for Elpaca's version checks.
+(when (and (not (boundp 'elpaca-core-date))
+           (equal invocation-name "neomacs"))
+  (condition-case err
+      (with-temp-buffer
+        (unless (and (eq (call-process (expand-file-name invocation-name invocation-directory)
+                                      nil t nil "--version") 0)
+                     (goto-char (point-min))
+                     (re-search-forward
+                      "^Source date: \\([0-9]\\{4\\}\\)-\\([0-9]\\{2\\}\\)-\\([0-9]\\{2\\}\\)T" nil t))
+          (error "Cannot determine Neomacs source date from --version"))
+        (setq elpaca-core-date
+              (list (string-to-number
+                     (concat (match-string 1) (match-string 2) (match-string 3))))))
+    (error (display-warning 'elpaca (error-message-string err) :warning))))
+
 ;; Defer garbage collection further back in the startup process
 (setopt gc-cons-threshold most-positive-fixnum)
 
