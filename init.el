@@ -1681,11 +1681,6 @@ unnecessary."
 (use-package jj-mode
   :ensure (:host github :repo "bolivier/jj-mode.el"))
 
-(use-package allium-mode
-  :ensure (:host github :repo "juxt/allium-tools"
-             :files ("packages/allium-mode/*.el"))
-  :mode "\.allium'")
-
 ;; (use-package hotfuzz
 ;;   :ensure (:host github :repo "axelf4/hotfuzz")
 ;;   :config
