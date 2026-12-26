@@ -6,7 +6,7 @@
 (setopt package-archives nil)
 (setopt use-package-enable-imenu-support t
       use-package-always-ensure t
-      use-package-compute-statistics t)
+      use-package-compute-statistics nil)
 
 ;; Elpaca package manager!
 (defvar elpaca-installer-version 0.12)
