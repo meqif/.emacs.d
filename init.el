@@ -521,6 +521,7 @@ font on WINDOW's frame."
   (setq svg-lib-icons-dir (f-join no-littering-var-directory "svg-lib" "cache")))
 
 (use-package kind-icon
+  :if (version< emacs-version "30.1")
   :ensure t
   :after corfu
   :custom
