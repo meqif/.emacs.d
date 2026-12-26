@@ -539,8 +539,6 @@ font on WINDOW's frame."
   :commands wgrep-change-to-wgrep-mode
   :defer t)
 
-(use-package flymake :if (version< emacs-version "29.0"))
-
 (use-package org
   :defer
   :after hydra
