@@ -429,10 +429,10 @@ font on WINDOW's frame."
       `(orderless-literal . ,(s-chop-suffix "=" pattern))))
 
   (defun starts-with-hat (pattern _index _total)
-    (when (string-suffix-p "=" pattern)
+    (when (string-prefix-p "^" pattern)
       `(orderless-literal-prefix . ,(s-chop-prefix "^" pattern))))
 
-  (setq orderless-style-dispatchers '(without-if-bang exact-match-if-equals-suffix)
+  (setq orderless-style-dispatchers '(without-if-bang exact-match-if-equals-suffix starts-with-hat)
         orderless-matching-styles '(orderless-literal-prefix orderless-initialism orderless-prefixes orderless-literal)))
 
 (use-package embark
